@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Raw source documents
+data/raw/*.pdf
+
+# Generated model/cache artifacts
+artifacts/*.npy
+artifacts/*.pkl
+
+# Environment variables
+.env
