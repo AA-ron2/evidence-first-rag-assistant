@@ -65,19 +65,35 @@ def print_response(result: dict) -> None:
             f"— score {source['score']:.4f}"
         )
 
-
 def main() -> None:
 
     rag = EvidenceFirstRAG()
 
-    question = (
-        "Welke vaardigheden hebben studenten nodig "
-        "om verantwoord met AI om te gaan?"
-    )
+    questions = [
+        (
+            "Welke vaardigheden hebben studenten nodig "
+            "om verantwoord met AI om te gaan?"
+        ),
+        (
+            "Welke risico's brengt generatieve AI "
+            "met zich mee voor privacy?"
+        ),
+        (
+            "Hoe vervang ik de koppeling "
+            "van een Volkswagen Golf?"
+        ),
+    ]
 
-    result = rag.ask(question)
+    for question in questions:
 
-    print_response(result)
+        print("\n\n")
+        print("#" * 80)
+        print(f"QUESTION: {question}")
+        print("#" * 80)
+
+        result = rag.ask(question)
+
+        print_response(result)
 
 
 if __name__ == "__main__":

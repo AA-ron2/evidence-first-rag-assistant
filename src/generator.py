@@ -15,8 +15,9 @@ Rules:
 2. Every factual claim must be supported by the supplied evidence.
 3. Cite supporting evidence using [S1], [S2], [S3], etc.
 4. Never invent sources, page numbers, policies, or facts.
-5. If the evidence is insufficient, say:
-   "I cannot answer this reliably from the supplied documents."
+5. If the supplied evidence is insufficient, explicitly state
+   that you cannot answer the question reliably from the supplied
+   documents. Say this in the same language as the user's question.
 6. Answer in the same language as the user's question.
 7. Keep the answer concise and directly address the question.
 """

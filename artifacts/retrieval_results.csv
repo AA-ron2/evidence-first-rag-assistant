@@ -1,0 +1,16 @@
+id,split,question,answerable,expected_source,top_source,top_page,top_score,source_hit_at_3,predicted_answerable
+cal_01,calibration,Welke rol speelt generatieve AI bij taal en communicatie in het hoger onderwijs?,True,hr_taalbeleid_2026.pdf,hr_taalbeleid_2026.pdf,8,0.904625415802002,True,True
+cal_02,calibration,Wat moeten medewerkers kunnen om AI-tools verantwoord in het onderwijs in te bedden?,True,hr_taalbeleid_2026.pdf,npuls_ai_go_2026.pdf,14,0.8992453813552856,True,True
+cal_03,calibration,Welke vaardigheden hebben studenten nodig om verantwoord met AI om te gaan?,True,npuls_ai_go_2026.pdf,npuls_ai_go_2026.pdf,14,0.8877984285354614,True,True
+cal_04,calibration,Welke rol spelen ethische principes bij AI-geletterdheid?,True,npuls_ai_go_2026.pdf,npuls_ai_go_2026.pdf,8,0.9032667875289917,True,True
+cal_05,calibration,What privacy risks are associated with generative AI in education?,True,unesco_genai_education_research.pdf,unesco_genai_education_research.pdf,22,0.8808081150054932,True,True
+cal_06,calibration,Hoe vervang ik de koppeling van een Volkswagen Golf?,False,,npuls_ai_go_2026.pdf,20,0.7678573727607727,,False
+cal_07,calibration,Wat is de hoofdstad van Canada?,False,,hr_taalbeleid_2026.pdf,7,0.7569150924682617,,False
+cal_08,calibration,How do I bake sourdough bread?,False,,unesco_genai_education_research.pdf,7,0.8028842806816101,,False
+test_01,test,Welke risico's brengt generatieve AI met zich mee voor privacy?,True,unesco_genai_education_research.pdf,unesco_genai_education_research.pdf,48,0.8589645624160767,True,True
+test_02,test,What controversies and ethical risks does generative AI raise for education?,True,unesco_genai_education_research.pdf,unesco_genai_education_research.pdf,19,0.8834848403930664,True,True
+test_03,test,Welke voorwaarden zijn belangrijk voor verantwoord AI-gebruik binnen een onderwijsinstelling?,True,npuls_ai_go_2026.pdf,npuls_ai_go_2026.pdf,14,0.8963140249252319,True,True
+test_04,test,Waarom is AI-geletterdheid belangrijk voor docenten en studenten?,True,npuls_ai_go_2026.pdf,npuls_ai_go_2026.pdf,14,0.9095428586006165,True,True
+test_05,test,Wat zegt Hogeschool Rotterdam over het verantwoord inzetten van AI-tools door medewerkers?,True,hr_taalbeleid_2026.pdf,hr_taalbeleid_2026.pdf,6,0.8795435428619385,True,True
+test_06,test,Wie won de Champions League in 2025?,False,,unesco_genai_education_research.pdf,2,0.7914614677429199,,False
+test_07,test,Hoe bereken ik de juiste bandenspanning voor een motorfiets?,False,,npuls_ai_go_2026.pdf,20,0.7828894257545471,,False
