@@ -19,13 +19,9 @@ Thumbs.db
 # Raw source documents
 data/raw/*.pdf
 
-# Generated model/cache artifacts
-artifacts/*.npy
-artifacts/*.pkl
-
-# Environment variables
-.env
-
 # Generated embedding cache
 artifacts/passage_embeddings.npy
 artifacts/embedding_cache.json
+
+# Environment variables
+.env
