@@ -1,3 +1,5 @@
+import re
+
 import ollama
 
 from src.config import OLLAMA_MODEL
@@ -15,18 +17,25 @@ Rules:
 2. Every factual claim must be supported by the supplied evidence.
 3. Cite supporting evidence using [S1], [S2], [S3], etc.
 4. Never invent sources, page numbers, policies, or facts.
-5. If the supplied evidence is insufficient, explicitly state
-   that you cannot answer the question reliably from the supplied
-   documents. Say this in the same language as the user's question.
+5. If the evidence is insufficient, explicitly state that you cannot
+   answer reliably from the supplied documents.
 6. Answer in the same language as the user's question.
 7. Keep the answer concise and directly address the question.
+8. Write in natural, grammatically correct, professional language.
+9. You may paraphrase awkward PDF text for readability, but do not add
+   information that is not supported by the supplied evidence.
+10. When answering in Dutch, use fluent and idiomatic Dutch rather than
+    literal translations from English source material.
 """
 
 
-def format_evidence(contexts: list[dict]) -> str:
+def format_evidence(
+    contexts: list[dict],
+) -> str:
     """
-    Convert retrieved chunks into numbered evidence blocks.
+    Format retrieved chunks as numbered evidence blocks.
     """
+
     blocks = []
 
     for index, context in enumerate(
@@ -46,15 +55,50 @@ def format_evidence(contexts: list[dict]) -> str:
     return "\n\n".join(blocks)
 
 
+def clean_model_output(
+    text: str,
+) -> str:
+    """
+    Defensively remove reasoning traces if a model/runtime
+    unexpectedly returns them.
+    """
+
+    # Remove complete <think>...</think> blocks.
+    text = re.sub(
+        r"<think>.*?</think>",
+        "",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+
+    # Some model/runtime combinations may return the reasoning
+    # followed only by a closing </think> tag. In that case,
+    # retain only the final answer after the tag.
+    lower_text = text.lower()
+
+    if "</think>" in lower_text:
+        position = lower_text.rfind(
+            "</think>"
+        )
+
+        text = text[
+            position + len("</think>"):
+        ]
+
+    return text.strip()
+
+
 def generate_answer(
     question: str,
     contexts: list[dict],
 ) -> str:
     """
-    Generate an answer using only retrieved evidence.
+    Generate a concise answer grounded only in retrieved evidence.
     """
 
-    evidence = format_evidence(contexts)
+    evidence = format_evidence(
+        contexts
+    )
 
     user_prompt = f"""
 Question:
@@ -78,6 +122,15 @@ Answer the question using only the evidence above.
                 "content": user_prompt,
             },
         ],
+        think=False,
+        options={
+            "temperature": 0,
+            "seed": 42,
+            "num_predict": 180,
+        },
+        keep_alive="15m",
     )
 
-    return response.message.content
+    return clean_model_output(
+        response.message.content
+    )

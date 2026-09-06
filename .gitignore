@@ -25,3 +25,7 @@ artifacts/*.pkl
 
 # Environment variables
 .env
+
+# Generated embedding cache
+artifacts/passage_embeddings.npy
+artifacts/embedding_cache.json

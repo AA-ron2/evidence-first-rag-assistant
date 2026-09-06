@@ -1,11 +1,56 @@
+import hashlib
+import json
+
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
 from src.config import (
+    ARTIFACTS_DIR,
     EMBEDDING_MODEL,
     TOP_K,
 )
 from src.ingest import load_corpus
+
+
+EMBEDDINGS_PATH = (
+    ARTIFACTS_DIR
+    / "passage_embeddings.npy"
+)
+
+CACHE_META_PATH = (
+    ARTIFACTS_DIR
+    / "embedding_cache.json"
+)
+
+
+def corpus_hash(
+    chunks: list[dict],
+) -> str:
+    """
+    Create a deterministic fingerprint of the
+    corpus and embedding model.
+    """
+
+    hasher = hashlib.sha256()
+
+    hasher.update(
+        EMBEDDING_MODEL.encode("utf-8")
+    )
+
+    for chunk in chunks:
+
+        payload = (
+            f"{chunk['source']}|"
+            f"{chunk['page']}|"
+            f"{chunk['chunk']}|"
+            f"{chunk['text']}"
+        )
+
+        hasher.update(
+            payload.encode("utf-8")
+        )
+
+    return hasher.hexdigest()
 
 
 class Retriever:
@@ -14,6 +59,7 @@ class Retriever:
     """
 
     def __init__(self) -> None:
+
         print("Loading corpus...")
 
         self.chunks = load_corpus()
@@ -36,17 +82,8 @@ class Retriever:
             EMBEDDING_MODEL
         )
 
-        passages = [
-            f"passage: {chunk['text']}"
-            for chunk in self.chunks
-        ]
-
-        print("Creating passage embeddings...")
-
-        self.embeddings = self.model.encode(
-            passages,
-            normalize_embeddings=True,
-            show_progress_bar=True,
+        self.embeddings = (
+            self._load_or_create_embeddings()
         )
 
         print(
@@ -54,14 +91,124 @@ class Retriever:
             self.embeddings.shape,
         )
 
+    def _load_or_create_embeddings(
+        self,
+    ) -> np.ndarray:
+        """
+        Load cached embeddings when the corpus
+        has not changed. Otherwise rebuild them.
+        """
+
+        ARTIFACTS_DIR.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        current_hash = corpus_hash(
+            self.chunks
+        )
+
+        cache_valid = False
+
+        if (
+            EMBEDDINGS_PATH.exists()
+            and CACHE_META_PATH.exists()
+        ):
+            try:
+                with open(
+                    CACHE_META_PATH,
+                    encoding="utf-8",
+                ) as file:
+                    metadata = json.load(file)
+
+                cache_valid = (
+                    metadata.get("corpus_hash")
+                    == current_hash
+                    and metadata.get(
+                        "embedding_model"
+                    )
+                    == EMBEDDING_MODEL
+                )
+
+            except (
+                json.JSONDecodeError,
+                OSError,
+            ):
+                cache_valid = False
+
+        if cache_valid:
+
+            print(
+                "Loading cached passage embeddings..."
+            )
+
+            embeddings = np.load(
+                EMBEDDINGS_PATH
+            )
+
+            if (
+                embeddings.shape[0]
+                == len(self.chunks)
+            ):
+                return embeddings
+
+            print(
+                "Cached embedding count does "
+                "not match corpus. Rebuilding..."
+            )
+
+        passages = [
+            f"passage: {chunk['text']}"
+            for chunk in self.chunks
+        ]
+
+        print(
+            "Creating passage embeddings..."
+        )
+
+        embeddings = self.model.encode(
+            passages,
+            normalize_embeddings=True,
+            show_progress_bar=True,
+        )
+
+        np.save(
+            EMBEDDINGS_PATH,
+            embeddings,
+        )
+
+        metadata = {
+            "corpus_hash": current_hash,
+            "embedding_model":
+                EMBEDDING_MODEL,
+            "chunk_count":
+                len(self.chunks),
+            "embedding_dimensions":
+                int(embeddings.shape[1]),
+        }
+
+        with open(
+            CACHE_META_PATH,
+            "w",
+            encoding="utf-8",
+        ) as file:
+            json.dump(
+                metadata,
+                file,
+                indent=2,
+            )
+
+        print(
+            "Saved passage embedding cache."
+        )
+
+        return embeddings
+
     def search(
         self,
         query: str,
         k: int = TOP_K,
     ) -> list[dict]:
-        """
-        Retrieve the k most semantically similar chunks.
-        """
 
         if not query.strip():
             raise ValueError(
@@ -97,76 +244,3 @@ class Retriever:
             results.append(result)
 
         return results
-
-
-def print_results(
-    query: str,
-    results: list[dict],
-) -> None:
-    """
-    Pretty-print retrieved passages.
-    """
-
-    print("\n" + "=" * 80)
-    print(f"QUERY: {query}")
-    print("=" * 80)
-
-    for rank, result in enumerate(
-        results,
-        start=1,
-    ):
-        print(
-            f"\nRank {rank}"
-        )
-
-        print(
-            f"Score:  "
-            f"{result['score']:.4f}"
-        )
-
-        print(
-            f"Source: "
-            f"{result['source']}"
-        )
-
-        print(
-            f"Page:   "
-            f"{result['page']}"
-        )
-
-        print("-" * 80)
-
-        print(
-            result["text"][:700]
-        )
-
-
-def main() -> None:
-
-    retriever = Retriever()
-
-    test_queries = [
-        (
-            "Welke risico's brengt generatieve AI "
-            "met zich mee voor privacy?"
-        ),
-        (
-        "Hoe vervang ik de koppeling "
-        "van een Volkswagen Golf?"
-        ),
-    ]
-
-    for query in test_queries:
-
-        results = retriever.search(
-            query
-        )
-
-        print_results(
-            query,
-            results,
-        )
-
-
-if __name__ == "__main__":
-    main()
