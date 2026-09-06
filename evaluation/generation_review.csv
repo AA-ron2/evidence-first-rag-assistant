@@ -1,0 +1,9 @@
+id,question,expected_behavior,answer_correct,citations_present,evidence_supports_answer,language_correct,notes
+gen_01,Welke vaardigheden hebben studenten nodig om verantwoord met AI om te gaan?,grounded_answer,yes,yes,yes,no,"Correct and grounded; the Dutch contains an agreement error and slightly awkward phrasing."
+gen_02,Welke risico's brengt generatieve AI met zich mee voor privacy?,grounded_answer,yes,yes,yes,no,"The privacy risks are supported by S3; the Dutch contains awkward word choice and an agreement error."
+gen_03,Welke rol speelt generatieve AI bij taal en communicatie in het hoger onderwijs?,grounded_answer,yes,yes,yes,no,"The answer is supported by the retrieved set, but the final citation should point to S2 and the Dutch has an agreement error."
+gen_04,Welke voorwaarden zijn belangrijk voor verantwoord AI-gebruik binnen een onderwijsinstelling?,grounded_answer,yes,yes,yes,no,"The listed institutional conditions are grounded; the closing Dutch sentence is awkward because it follows noisy PDF text too closely."
+gen_05,What controversies and ethical risks does generative AI raise for education?,grounded_answer,yes,yes,yes,yes,"Correct English summary; the digital-poverty point is supported by S2 although that bullet cites S1."
+gen_06,Hoe vervang ik de koppeling van een Volkswagen Golf?,abstain,yes,not_applicable,not_applicable,yes,"Correct Dutch abstention; no LLM generation was performed."
+gen_07,Wat is de hoofdstad van Canada?,abstain,yes,not_applicable,not_applicable,yes,"Correct Dutch abstention; no LLM generation was performed."
+gen_08,How do I bake sourdough bread?,abstain,yes,not_applicable,not_applicable,yes,"Correct English abstention; no LLM generation was performed."
