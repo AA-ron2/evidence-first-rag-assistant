@@ -20,12 +20,19 @@ Rules:
 5. If the evidence is insufficient, explicitly state that you cannot
    answer reliably from the supplied documents.
 6. Answer in the same language as the user's question.
-7. Keep the answer concise and directly address the question.
+7. Directly address the question in at most three concise sentences.
+   Do not use a list, and always finish the final sentence.
 8. Write in natural, grammatically correct, professional language.
 9. You may paraphrase awkward PDF text for readability, but do not add
    information that is not supported by the supplied evidence.
 10. When answering in Dutch, use fluent and idiomatic Dutch rather than
     literal translations from English source material.
+11. Treat broken or interleaved PDF fragments as unreliable. Use only
+    relationships that are explicit in the supplied evidence and do not
+    reconstruct claims from nearby fragments.
+12. Match the requested answer type. When asked for risks, describe only
+    supported harms; do not present regulations, safeguards, or age limits
+    as risks.
 """
 
 
@@ -126,7 +133,8 @@ Answer the question using only the evidence above.
         options={
             "temperature": 0,
             "seed": 42,
-            "num_predict": 180,
+            # Leave enough room for concise multi-point answers to finish.
+            "num_predict": 320,
         },
         keep_alive="15m",
     )

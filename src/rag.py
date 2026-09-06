@@ -189,6 +189,14 @@ def main() -> None:
             "Welke vaardigheden hebben studenten nodig "
             "om verantwoord met AI om te gaan?"
         ),
+        (
+            "Welke risico's brengt generatieve AI "
+            "met zich mee voor privacy?"
+        ),
+        (
+            "Hoe vervang ik de koppeling van "
+            "een Volkswagen Golf?"
+        ),
     ]
 
     for question in questions:
