@@ -1,275 +1,231 @@
 # Evidence-First RAG Assistant
 
-A multilingual, evidence-grounded Retrieval-Augmented Generation (RAG) assistant for responsible AI guidance in higher education.
+A local question-answering assistant that cites the page behind every answer and refuses when its documents don't cover the question, now being rebuilt around a reading list on how large language models work.
 
-![Evidence-First RAG demo](artifacts/screenshots/demo_grounded.png)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 
-The system retrieves evidence from authoritative Dutch and international guidance documents, generates answers using a locally hosted instruction-tuned LLM, exposes page-level source evidence, and abstains when the retrieved corpus does not provide sufficient support.
+## Status
 
-The project was built as a compact proof-of-concept to explore multilingual semantic retrieval, local LLM integration, grounding, abstention, evaluation, and responsible AI design.
+**Works today (v0.1).** The assistant answers Dutch and English questions about three policy documents on AI in higher education. It shows the passages and pages it used, and refuses questions the documents can't answer. Everything runs on your own machine. This version and its results are frozen at tag [`v0.1-policy-corpus`](https://github.com/AA-ron2/evidence-first-rag-assistant/tree/v0.1-policy-corpus), with its [original README](https://github.com/AA-ron2/evidence-first-rag-assistant/blob/v0.1-policy-corpus/README.md).
 
-## Key Results
+**Not built yet.** The switch to the LLM reading list, automatic ingestion, a test set on the papers, tinygpt and the agents. There are no results for the new corpus yet.
 
-| Metric | Result |
-|---|---:|
-| Documents | 3 |
-| Indexed chunks | 298 |
-| Embedding dimensions | 384 |
-| Retrieval | Top-3 semantic search |
-| Calibrated abstention threshold | 0.8418 |
-| Held-out retrieval Hit@3 | 100% |
-| Held-out answerability accuracy | 100% |
-| Held-out balanced accuracy | 100% |
+## The question
 
-These results apply only to the small project-specific benchmark and should not be interpreted as evidence of general 100% system accuracy.
+Language models write fluent answers whether they are right or not. Retrieval-augmented generation (RAG) lets a model answer from retrieved documents instead of from memory alone ([Lewis et al., 2020](https://arxiv.org/abs/2005.11401)). But retrieval can miss, and the model can still stray from its sources ([Gao et al., 2023](https://arxiv.org/abs/2312.10997)).
 
-## Why This Project?
+This project asks:
 
-LLMs can produce plausible but unsupported answers. RAG reduces that risk by grounding generation in retrieved passages, but retrieval can fail too. This assistant therefore exposes its evidence, attributes every passage, rejects low-confidence queries before generation, and evaluates retrieval separately from answer quality.
+1. Can a small local RAG answer questions about how LLMs work from a fixed reading list, cite the page that supports each answer, and refuse when the reading list has no answer? How often is it right?
+2. What does it take to build the parts of a GPT yourself (tokenizer, transformer, training, sampling) and show they are correct against a known model?
+3. Later: when does an agent that uses the RAG as a tool beat the plain pipeline, once cost counts as much as accuracy ([Yao et al., 2023](https://arxiv.org/abs/2210.03629); [Kapoor et al., 2024](https://arxiv.org/abs/2407.01502v1))?
 
-## Architecture
+Why it matters: an answer that shows its evidence can be checked, and an assistant that says "I can't answer this" is easier to trust than one that always answers. Adding documents automatically brings its own risk: a document can hide instructions for the model ([Greshake et al., 2023](https://arxiv.org/abs/2302.12173)).
+
+## How it works
+
+Green parts are built (v0.1). Grey dashed parts are planned.
 
 ```mermaid
 flowchart LR
-
-A[Policy PDFs] --> B[PyMuPDF extraction]
-B --> C[Page-aware chunks]
-C --> D[Multilingual E5 embeddings]
-D --> E[Cached embedding matrix]
-
-Q[User question] --> F[Query embedding]
-F --> G[Semantic similarity search]
-E --> G
-
-G --> H[Top-3 evidence]
-H --> I{Top score >= 0.8418?}
-
-I -->|No| J[Abstain]
-I -->|Yes| K[Qwen3 4B Instruct via Ollama]
-
-K --> L[Grounded answer + citations]
-
-J --> M[Gradio UI]
-L --> M
-H --> M
+  question["Question (Dutch or English)"]
+  subgraph Corpus
+    policy_corpus["Policy PDFs (v0.1 corpus)"]
+    paper_corpus["LLM reading list (planned)"]
+    auto_ingest["Automatic ingestion, changed files only (planned)"]
+  end
+  subgraph RAG["RAG (Python)"]
+    pdf_ingest["PDF extraction, page-aware chunks"]
+    embeddings["Multilingual E5 embeddings, cached"]
+    retriever["Top-3 semantic search"]
+    hybrid_search["Keyword and embedding search, re-ranking (planned)"]
+    abstention["Refusal threshold"]
+    injection_guard["Prompt-injection defences (planned)"]
+    generator["Answer with citations (Qwen3 4B via Ollama)"]
+    ui["Gradio UI"]
+  end
+  subgraph Evaluation
+    evaluation["Retrieval and refusal evaluation"]
+    paper_eval["Test set from the reading list (planned)"]
+  end
+  subgraph Model["tinygpt (Rust, planned)"]
+    tinygpt["Tokenizer, transformer, backprop, AdamW, sampling (planned)"]
+    gpt2_check["Check against GPT-2 small weights (planned)"]
+  end
+  subgraph Agents["Agents (planned)"]
+    agent_loop["Agent loop: reason, act, observe (planned)"]
+    trace_log["Trace of each step: tokens, cost, time (planned)"]
+    trace_ui["Trace viewer and cost evaluation (planned)"]
+  end
+  policy_corpus -->|PDFs| pdf_ingest
+  paper_corpus -->|PDFs| auto_ingest
+  auto_ingest -->|new or changed files| pdf_ingest
+  pdf_ingest -->|chunks| embeddings
+  embeddings -->|vectors| retriever
+  question --> retriever
+  retriever -->|top-3 passages| abstention
+  retriever -->|candidates| hybrid_search
+  hybrid_search -->|re-ranked passages| abstention
+  abstention -->|evidence| generator
+  injection_guard -->|filtered evidence| generator
+  generator -->|answer and citations| ui
+  retriever -->|scores| evaluation
+  paper_eval -->|questions| evaluation
+  tinygpt -->|forward pass| gpt2_check
+  retriever -->|search tool| agent_loop
+  agent_loop -->|steps| trace_log
+  trace_log -->|traces| trace_ui
+  class question,policy_corpus,pdf_ingest,embeddings,retriever,abstention,generator,ui,evaluation done
+  class paper_corpus,auto_ingest,hybrid_search,injection_guard,paper_eval,tinygpt,gpt2_check,agent_loop,trace_log,trace_ui planned
+  classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#1b4332
+  classDef planned fill:#f1f3f5,stroke:#868e96,color:#343a40,stroke-dasharray:4 4
 ```
 
-## How It Works
+### v0.1 step by step
 
-### 1. Ingestion
+1. **Ingestion.** PyMuPDF reads each PDF page by page, so every chunk keeps its file name and page number. Chunks are 1,200 characters with a 200-character overlap. Chunks under 100 characters are dropped.
+2. **Embeddings.** `intfloat/multilingual-e5-small` turns Dutch and English text into normalised 384-dimensional vectors, with the `passage:` prefix for documents and `query:` for questions. The vectors are cached and rebuilt when the corpus or the model changes.
+3. **Search.** A dot product over the vectors returns the top 3 passages. The corpus is small enough that no vector database is needed.
+4. **Refusal.** If the best score is below 0.8418, the assistant refuses in Dutch or English and the language model is not called. The threshold was chosen on a calibration split (see below).
+5. **Answer.** `qwen3:4b-instruct` runs locally through Ollama at temperature 0. The prompt allows only the retrieved evidence and asks for a short answer with `[S1]`-style citations.
+6. **UI.** Gradio shows the answer, the refusal decision with the top score, and every retrieved passage with its file, page and score.
 
-PyMuPDF extracts text while retaining filenames and page numbers. The pipeline normalizes whitespace and PDF noise, creates overlapping character-based chunks, and filters very short chunks.
+![v0.1 answering a Dutch question from an English UNESCO document](artifacts/screenshots/demo_multilingual.png)
 
-### 2. Embeddings
+*v0.1: a Dutch question about privacy, answered in Dutch from an English UNESCO document, with the passages it used. More in [artifacts/screenshots](artifacts/screenshots/).*
 
-`intfloat/multilingual-e5-small` maps both Dutch and English text to normalized 384-dimensional vectors. Documents use the E5 `passage:` prefix; questions use `query:`.
+### v0.1 results
 
-### 3. Retrieval
+The retrieval test has 15 hand-written questions: 8 to calibrate the threshold and 7 held out. Both sets contain answerable questions from all three documents and off-topic ones, such as car repair or baking bread.
 
-The retriever computes dot products over normalized vectors and returns the Top-3 passages. A vector database is unnecessary for this 298-chunk corpus.
-
-### 4. Caching
-
-Passage embeddings are stored locally. A fingerprint of the corpus contents and embedding model invalidates the cache when either changes.
-
-### 5. Abstention
-
-The calibrated threshold is `0.8418`. When the best similarity score falls below it, the system returns a Dutch or English refusal without calling the LLM.
-
-### 6. Generation
-
-`qwen3:4b-instruct` runs locally through Ollama. An evidence-only prompt requires a concise answer in the question's language with numbered citations such as `[S1]`, `[S2]`, and `[S3]`. A defensive output cleaner removes unexpected reasoning tags.
-
-### 7. UI
-
-The Gradio interface shows the answer, retrieval decision, top score, calibrated threshold, abstention state, and all retrieved passages with filenames, pages, and similarity scores.
-
-## Evaluation
-
-The retrieval benchmark contains 15 manually constructed, project-specific questions: 8 for threshold calibration and 7 held out for testing. It includes supported questions across all three sources and unsupported questions from outside the corpus.
-
-The evaluation reports:
-
-- retrieval Hit@3 for answerable questions;
-- answerability accuracy at the selected threshold; and
-- balanced accuracy across answerable and unanswerable questions.
-
-| Split / metric | Result |
+| Held-out test (7 questions) | Result |
 |---|---:|
-| Selected threshold (calibration only) | 0.8418 |
-| Calibration balanced accuracy | 100% |
-| Held-out retrieval Hit@3 | 100% |
-| Held-out answerability accuracy | 100% |
-| Held-out balanced accuracy | 100% |
+| Right document in the top 3, answerable questions | 5 of 5 |
+| Correct choice between answering and refusing | 7 of 7 |
 
-Detailed retrieval results are committed in [`artifacts/retrieval_results.csv`](artifacts/retrieval_results.csv). Generation is reviewed separately using eight fixed cases in [`evaluation/generation_review.csv`](evaluation/generation_review.csv), with manual checks for correctness, citations, evidence support, and response language. All eight cases produced the expected answer or abstention behavior, and all five grounded outputs contained citations supported by the retrieved evidence. Four of eight outputs passed the stricter language-quality check, with the remaining Dutch answers showing awkward phrasing or agreement errors. The benchmark and generation review are too small to establish general system performance.
+A manual review of 8 generated answers ([`evaluation/generation_review.csv`](evaluation/generation_review.csv)) found:
 
-## Responsible AI Design
+- All 8 behaved as expected: 5 answers and 3 refusals.
+- The claims in all 5 answers were in the retrieved passages, but in 2 of them one citation pointed at the wrong passage.
+- All 4 Dutch answers had awkward phrasing or grammar errors. The English answer and the 3 refusals read correctly.
 
-### Evidence grounding
+Per-question retrieval results are in [`artifacts/retrieval_results.csv`](artifacts/retrieval_results.csv). This benchmark is small and covers one corpus, so it says little about performance in general. The threshold will be recalibrated on the reading list.
 
-The LLM is instructed to answer only from the retrieved passages.
+Known limits of v0.1: character-based chunks can split sentences and tables; embedding search can miss exact terms; similarity scores are not probabilities; the threshold only holds for this corpus and model; and grounding lowers the risk of made-up answers but doesn't remove it.
 
-### Source attribution
+## Roadmap
 
-Every retrieved chunk retains its source filename, page number, and similarity score. Generated claims use numbered citations that map to the displayed evidence.
+Milestones in order. M7 starts after M4.
 
-### Abstention
+- [x] v0.1: RAG on three policy PDFs, with evaluation ([`v0.1-policy-corpus`](https://github.com/AA-ron2/evidence-first-rag-assistant/tree/v0.1-policy-corpus))
+- [ ] M1 Set-up: reading list collected; `main` protected, all changes through reviewed pull requests
+- [ ] M2 Paper corpus: the reading list replaces the policy PDFs; refusal threshold recalibrated
+- [ ] M3 Automatic ingestion: new papers indexed automatically, only changed documents re-indexed, chunking that copes with two-column PDFs, prompt-injection defences
+- [ ] M4 Evaluation on the papers: questions written while reading, each with the page that answers it, plus questions the papers can't answer; scored on retrieval, citation correctness and refusals
+- [ ] M5 tinygpt in Rust: BPE tokenizer, transformer, backpropagation, AdamW and sampling; trains a small model on a laptop CPU; gives the same next-token probabilities as GPT-2 small when loaded with its public weights
+- [ ] M6 Explainer: a 20-minute talk for non-specialists, with a live tinygpt demo of tokens and next-token probabilities
+- [ ] M7 Agents: an agent loop built from scratch (reason, call a tool, observe) with the RAG as its first tool, judged on accuracy and cost together
+- [ ] M8 Trace UI: every agent step and tool call per run, with tokens, cost and time, logged in the OpenTelemetry GenAI format
 
-Unsupported questions are rejected before generation, preventing the local LLM from answering from general knowledge.
-
-### Calibrated threshold
-
-The threshold was selected using a labelled calibration split rather than chosen arbitrarily. It is specific to this corpus, model, and benchmark.
-
-### Local generation
-
-Qwen runs locally through Ollama, reducing the need to send source content to an external LLM API.
-
-### Separate evaluation
-
-Retrieval and answerability are measured programmatically; generation quality is inspected manually. This separation makes retrieval and generation failures easier to distinguish.
-
-Grounding and abstention reduce hallucination risk but do not eliminate it. Generated answers still require critical evaluation, particularly in educational or policy contexts.
-
-## Demo
-
-### Supported Dutch query
-
-> Welke vaardigheden hebben studenten nodig om verantwoord met AI om te gaan?
-
-The system retrieves `npuls_ai_go_2026.pdf`, answers in Dutch, and cites the displayed evidence.
-
-### Cross-lingual query
-
-> Welke risico's brengt generatieve AI met zich mee voor privacy?
-
-The multilingual embedding model retrieves English evidence from `unesco_genai_education_research.pdf`; the local LLM answers in Dutch with citations:
-
-```text
-Dutch question -> English evidence -> Dutch answer
-```
-
-### Unsupported query
-
-> Hoe vervang ik de koppeling van een Volkswagen Golf?
-
-The best observed score is approximately `0.7679`, below `0.8418`, so the system abstains without generation.
-
-### Screenshots
-
-The repository includes three captured portfolio examples:
-
-- `artifacts/screenshots/demo_grounded.png`
-- `artifacts/screenshots/demo_multilingual.png` (preferred README image)
-- `artifacts/screenshots/demo_abstention.png`
-
-Each shows the question, answer, retrieval decision, and retrieved evidence. The abstention image also shows `Abstained: Yes`, the top score (`0.7679`), and threshold `0.8418`.
-
-## Project Structure
+## Repository layout
 
 ```text
 evidence-first-rag-assistant/
-|
-|-- app.py
-|-- README.md
-|-- requirements.txt
-|
-|-- src/
-|   |-- config.py
-|   |-- ingest.py
-|   |-- retriever.py
-|   |-- generator.py
-|   `-- rag.py
-|
-|-- evaluation/
-|   |-- questions.json
-|   |-- evaluate.py
-|   `-- generation_review.csv
-|
-|-- artifacts/
-|   |-- retrieval_results.csv
-|   `-- screenshots/
-|
-`-- data/
-    `-- README.md
+├── app.py                     Gradio UI
+├── requirements.txt           pinned Python dependencies
+├── LICENSE                    MIT
+├── src/
+│   ├── config.py              paths, models, chunk size, top-k, threshold
+│   ├── ingest.py              PDF extraction and chunking
+│   ├── retriever.py           embeddings, cache and search
+│   ├── generator.py           evidence-only prompt, local generation
+│   └── rag.py                 search, refuse or answer; terminal demo
+├── evaluation/
+│   ├── questions.json         15 labelled questions
+│   ├── evaluate.py            threshold calibration and retrieval test
+│   └── generation_review.csv  manual review of 8 answers
+├── artifacts/
+│   ├── retrieval_results.csv  per-question retrieval results
+│   └── screenshots/           three v0.1 screenshots
+└── data/
+    └── README.md              where to download the source PDFs
 ```
 
-Raw PDFs and generated embedding caches are local-only and intentionally omitted from the public tree.
+tinygpt will live in a `tinygpt/` Rust folder in this repo once work on it starts.
 
-## Installation
+## Getting started (Windows)
 
-Create a Python 3.12 Conda environment and install the direct Python dependencies:
+This runs v0.1 on the policy documents. The reading-list version doesn't exist yet.
 
-```powershell
-conda create -n evidence-rag python=3.12 -y
-conda activate evidence-rag
-pip install -r requirements.txt
-```
-
-Install the [Ollama runtime](https://ollama.com/download) separately, make sure its local service is running, and download the configured model:
+You need [Git](https://git-scm.com/download/win), Python 3.12 and [Ollama](https://ollama.com/download). In PowerShell:
 
 ```powershell
+git clone https://github.com/AA-ron2/evidence-first-rag-assistant.git
+cd evidence-first-rag-assistant
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
 ollama pull qwen3:4b-instruct
+mkdir data\raw
 ```
 
-The Python `ollama` package is only the client library; it does not install the Ollama desktop/server runtime.
-
-The embedding model is downloaded from Hugging Face on first use and then reused from the local cache.
-
-## Data Setup
-
-Obtain the source documents from their publishers as described in [`data/README.md`](data/README.md), then place them at exactly these local paths:
-
-```text
-data/raw/hr_taalbeleid_2026.pdf
-data/raw/npuls_ai_go_2026.pdf
-data/raw/unesco_genai_education_research.pdf
-```
-
-The PDFs are not included in Git. Keep the filenames unchanged because the evaluation benchmark uses them as source identifiers.
-
-## Usage
-
-Start the Gradio application:
+Download the three PDFs listed in [`data/README.md`](data/README.md) into `data\raw\` and keep their file names. Then, with Ollama running:
 
 ```powershell
-python app.py
+.venv\Scripts\python app.py                   # web UI, usually at http://127.0.0.1:7860
+.venv\Scripts\python -m src.rag               # three example questions in the terminal
+.venv\Scripts\python -m evaluation.evaluate   # retrieval test; rewrites artifacts\retrieval_results.csv
 ```
 
-Open the local Gradio URL shown in the terminal, normally `http://127.0.0.1:7860`.
+The first run downloads the embedding model from Hugging Face and builds the embedding cache, so it takes longer.
 
-Run the three-case CLI smoke test:
+## Data
 
-```powershell
-python -m src.rag
-```
+**v0.1 corpus.** Three public documents about AI in higher education. They are not in this repo; [`data/README.md`](data/README.md) links to each publisher's page.
 
-Reproduce the retrieval and abstention evaluation:
+| Document | Publisher | Licence |
+|---|---|---|
+| *Guidance for generative AI in education and research* (2023) | UNESCO | CC BY-SA 3.0 IGO (images marked * excluded) |
+| *AI-GO in Actie: Handreiking voor AI-geletterdheid in het onderwijs* (2026) | Npuls | see the publisher's terms |
+| *Taalbeleid* (January 2026) | Hogeschool Rotterdam | see the publisher's terms |
 
-```powershell
-python -m evaluation.evaluate
-```
+**Planned corpus.** The reading list under References: the free online draft of the Jurafsky and Martin textbook, and papers from arXiv, the ACL Anthology and journals. Each keeps the licence its authors chose.
 
-Inspect corpus extraction independently with:
+**Kept out of Git:**
 
-```powershell
-python -m src.ingest
-```
+- `data/raw/*.pdf`, the source documents: their licences differ, so they are not redistributed here.
+- `artifacts/passage_embeddings.npy` and `artifacts/embedding_cache.json`, the embedding cache: generated, and rebuilt automatically.
+- The models: the embedding model downloads from Hugging Face on first run, and Qwen is pulled with Ollama.
+- `.venv/` and `.env`.
 
-## Limitations
+## References
 
-- The corpus contains only three documents.
-- The benchmark contains only 15 manually constructed questions.
-- Character-based chunking may split semantic units.
-- Dense retrieval may miss exact lexical terminology.
-- Similarity scores are not probabilities.
-- The threshold is corpus- and model-specific and may not generalize to a larger corpus.
-- The local LLM may paraphrase evidence imperfectly.
-- Only Dutch and English are explicitly supported.
-- PDF extraction may retain formatting artefacts.
-- Grounding reduces but does not eliminate hallucination risk.
+**Textbook and LLM foundations**
 
-## Future Work
+- Jurafsky & Martin (2026). *Speech and Language Processing*, 3rd edition draft of 19 August 2026. https://web.stanford.edu/~jurafsky/slp3/
+- Sennrich et al. (2016). *Neural Machine Translation of Rare Words with Subword Units*. ACL. https://aclanthology.org/P16-1162/
+- Vaswani et al. (2017). *Attention Is All You Need*. NeurIPS. https://arxiv.org/abs/1706.03762
+- Brown et al. (2020). *Language Models are Few-Shot Learners*. NeurIPS. https://arxiv.org/abs/2005.14165
+- Hoffmann et al. (2022). *Training Compute-Optimal Large Language Models*. arXiv. https://arxiv.org/abs/2203.15556
+- Ouyang et al. (2022). *Training language models to follow instructions with human feedback*. NeurIPS. https://arxiv.org/abs/2203.02155v1
 
-Potential extensions include hybrid BM25 and dense retrieval, reranking, semantic chunking, automatic citation verification, a larger evaluation benchmark, more source documents, and deployment.
+**Retrieval-augmented generation and its risks**
+
+- Lewis et al. (2020). *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*. NeurIPS. https://arxiv.org/abs/2005.11401
+- Gao et al. (2023). *Retrieval-Augmented Generation for Large Language Models: A Survey*. arXiv. https://arxiv.org/abs/2312.10997
+- Greshake et al. (2023). *Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection*. AISec workshop at ACM CCS. https://arxiv.org/abs/2302.12173
+
+**Agents**
+
+- Wang et al. (2024). *A Survey on Large Language Model based Autonomous Agents*. Frontiers of Computer Science. https://doi.org/10.1007/s11704-024-40231-1
+- Yao et al. (2023). *ReAct: Synergizing Reasoning and Acting in Language Models*. ICLR. https://arxiv.org/abs/2210.03629
+- Shinn et al. (2023). *Reflexion: Language Agents with Verbal Reinforcement Learning*. NeurIPS. https://arxiv.org/abs/2303.11366
+- Wu et al. (2023). *AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation*. arXiv. https://arxiv.org/abs/2308.08155v2
+- Kapoor et al. (2024). *AI Agents That Matter*. arXiv. https://arxiv.org/abs/2407.01502v1
+- Singh et al. (2025). *Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG*. arXiv. https://arxiv.org/abs/2501.09136
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
+Author: [AA-ron2](https://github.com/AA-ron2)
