@@ -228,4 +228,4 @@ The first run downloads the embedding model from Hugging Face and builds the emb
 
 MIT. See [LICENSE](LICENSE).
 
-Author: [AA-ron2](https://github.com/AA-ron2)
+Author: [AA-ron2](https://github.com/AA-ron2) and Rayel Nabie (https://github.com/RayelNabie)
