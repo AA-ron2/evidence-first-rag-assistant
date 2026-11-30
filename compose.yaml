@@ -1,0 +1,95 @@
+#   USABLE PROFILES
+#
+#   native      Ollama runs on the host (Mac; Windows with AMD/Intel GPU)
+#   gpu-nvidia  Ollama in a container with CUDA (Windows via WSL2, Linux)
+#   gpu-amd     Ollama in a container with ROCm (Linux)
+#   gpu-vulkan  Ollama in a container with Vulkan (Linux: Intel, AMD without ROCm)
+#   cpu         Ollama in a container, CPU only
+
+x-ollama: &ollama
+  image: docker.io/ollama/ollama:latest
+  volumes:
+    - ollama:/root/.ollama
+  networks:
+    default:
+      aliases: [ollama]
+  healthcheck:
+    test: [CMD, ollama, list]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+
+x-ollama-host: &ollama-host
+  OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: container/Dockerfile
+    ports:
+      - "127.0.0.1:7860:7860"
+    environment:
+      <<: *ollama-host
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b-instruct}
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:?run 'sh container/setup.sh' first}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - embeddings:/app/artifacts
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+
+  ollama-pull:
+    image: docker.io/ollama/ollama:latest
+    command: [pull, "${OLLAMA_MODEL:-qwen3:4b-instruct}"]
+    environment: *ollama-host
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      ollama-cpu: {condition: service_healthy, required: false}
+      ollama-nvidia: {condition: service_healthy, required: false}
+      ollama-amd: {condition: service_healthy, required: false}
+      ollama-vulkan: {condition: service_healthy, required: false}
+    security_opt: [no-new-privileges:true]
+
+  ollama-cpu:
+    <<: *ollama
+    profiles: [cpu]
+
+  ollama-nvidia:
+    <<: *ollama
+    profiles: [gpu-nvidia]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ollama-amd:
+    <<: *ollama
+    image: docker.io/ollama/ollama:rocm
+    profiles: [gpu-amd]
+    devices: [/dev/kfd, /dev/dri]
+
+  ollama-vulkan:
+    <<: *ollama
+    profiles: [gpu-vulkan]
+    devices: [/dev/dri]
+    environment:
+      OLLAMA_VULKAN: "1"
+
+volumes:
+  embeddings:
+  ollama:
