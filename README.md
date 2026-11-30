@@ -181,13 +181,7 @@ The first run downloads the embedding model from Hugging Face and builds the emb
 
 ## Data
 
-**v0.1 corpus.** Three public documents about AI in higher education. They are not in this repo; [`data/README.md`](data/README.md) links to each publisher's page.
-
-| Document | Publisher | Licence |
-|---|---|---|
-| *Guidance for generative AI in education and research* (2023) | UNESCO | CC BY-SA 3.0 IGO (images marked * excluded) |
-| *AI-GO in Actie: Handreiking voor AI-geletterdheid in het onderwijs* (2026) | Npuls | see the publisher's terms |
-| *Taalbeleid* (January 2026) | Hogeschool Rotterdam | see the publisher's terms |
+**v0.1 corpus.** Public documents about academic AI research. They are not in this repo; [`data/README.md`](data/README.md) links to each publisher's page.
 
 **Planned corpus.** The reading list under References: the free online draft of the Jurafsky and Martin textbook, and papers from arXiv, the ACL Anthology and journals. Each keeps the licence its authors chose.
 
