@@ -14,5 +14,5 @@ MIN_CHUNK_CHARS = 100
 
 TOP_K = 3
 
-# Calibrated on the labelled calibration split.
+# Calibrated on the v0.1 policy corpus; recalibrate on the papers (M2).
 ABSTENTION_THRESHOLD = 0.8418

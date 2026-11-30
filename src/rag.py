@@ -77,7 +77,7 @@ class EvidenceFirstRAG:
     Workflow:
     1. Retrieve the most relevant document chunks.
     2. Inspect the top retrieval score.
-    3. Abstain if the score is below the calibrated threshold.
+    3. Abstain if the score is below the threshold.
     4. Otherwise send the retrieved evidence to the local LLM.
     """
 
@@ -177,8 +177,8 @@ def print_response(
 def main() -> None:
     """
     Simple smoke test covering:
-    - normal Dutch grounding
-    - cross-lingual grounding
+    - English grounding
+    - Dutch question on English papers
     - unsupported-query abstention
     """
 
@@ -186,12 +186,12 @@ def main() -> None:
 
     questions = [
         (
-            "Welke vaardigheden hebben studenten nodig "
-            "om verantwoord met AI om te gaan?"
+            "How does multi-head attention work "
+            "in the Transformer?"
         ),
         (
-            "Welke risico's brengt generatieve AI "
-            "met zich mee voor privacy?"
+            "Waarom helpt retrieval-augmented generation "
+            "tegen hallucinaties van een taalmodel?"
         ),
         (
             "Hoe vervang ik de koppeling van "

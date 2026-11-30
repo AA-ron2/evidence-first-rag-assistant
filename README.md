@@ -1,15 +1,19 @@
 # Evidence-First RAG Assistant
 
-A local question-answering assistant that cites the page behind every answer and refuses when its documents don't cover the question, now being rebuilt around a reading list on how large language models work.
+A local question-answering assistant that answers from a reading list of papers on how large language models work, cites the page, and refuses when the papers don't cover the question.
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 
 ## Status
 
-**Works today (v0.1).** The assistant answers Dutch and English questions about three policy documents on AI in higher education. It shows the passages and pages it used, and refuses questions the documents can't answer. Everything runs on your own machine. This version and its results are frozen at tag [`v0.1-policy-corpus`](https://github.com/AA-ron2/evidence-first-rag-assistant/tree/v0.1-policy-corpus), with its [original README](https://github.com/AA-ron2/evidence-first-rag-assistant/blob/v0.1-policy-corpus/README.md).
+**Corpus.** The documents are a reading list on large language models: six chapters of the *Speech and Language Processing* textbook and 14 papers, from the Transformer to RAG and LLM agents. [`data/README.md`](data/README.md) lists them with download links.
 
-**Not built yet.** The switch to the LLM reading list, automatic ingestion, a test set on the papers, tinygpt and the agents. There are no results for the new corpus yet.
+**What works.** The pipeline built in v0.1: page-aware PDF extraction, multilingual search, local answers with page citations, and a refusal when the best match scores too low. It takes Dutch and English questions and runs on your own machine.
+
+**Not done yet.** The pipeline hasn't been tested on the papers, so there are no results for this corpus. The refusal threshold still comes from the old corpus and has to be recalibrated. Automatic ingestion, the test set, tinygpt and the agents haven't started.
+
+**Earlier version.** v0.1 ran on three policy documents about AI in higher education. That version, its results and its README are frozen at tag [`v0.1-policy-corpus`](https://github.com/AA-ron2/evidence-first-rag-assistant/tree/v0.1-policy-corpus).
 
 ## The question
 
@@ -25,14 +29,13 @@ Why it matters: an answer that shows its evidence can be checked, and an assista
 
 ## How it works
 
-Green parts are built (v0.1). Grey dashed parts are planned.
+Green parts are built. Yellow parts are in progress. Grey dashed parts are planned.
 
 ```mermaid
 flowchart LR
   question["Question (Dutch or English)"]
   subgraph Corpus
-    policy_corpus["Policy PDFs (v0.1 corpus)"]
-    paper_corpus["LLM reading list (planned)"]
+    paper_corpus["LLM reading list (PDFs in data/raw)"]
     auto_ingest["Automatic ingestion, changed files only (planned)"]
   end
   subgraph RAG["RAG (Python)"]
@@ -40,7 +43,7 @@ flowchart LR
     embeddings["Multilingual E5 embeddings, cached"]
     retriever["Top-3 semantic search"]
     hybrid_search["Keyword and embedding search, re-ranking (planned)"]
-    abstention["Refusal threshold"]
+    abstention["Refusal threshold (to recalibrate)"]
     injection_guard["Prompt-injection defences (planned)"]
     generator["Answer with citations (Qwen3 4B via Ollama)"]
     ui["Gradio UI"]
@@ -58,8 +61,8 @@ flowchart LR
     trace_log["Trace of each step: tokens, cost, time (planned)"]
     trace_ui["Trace viewer and cost evaluation (planned)"]
   end
-  policy_corpus -->|PDFs| pdf_ingest
-  paper_corpus -->|PDFs| auto_ingest
+  paper_corpus -->|PDFs| pdf_ingest
+  paper_corpus -->|new papers| auto_ingest
   auto_ingest -->|new or changed files| pdf_ingest
   pdf_ingest -->|chunks| embeddings
   embeddings -->|vectors| retriever
@@ -76,43 +79,41 @@ flowchart LR
   retriever -->|search tool| agent_loop
   agent_loop -->|steps| trace_log
   trace_log -->|traces| trace_ui
-  class question,policy_corpus,pdf_ingest,embeddings,retriever,abstention,generator,ui,evaluation done
-  class paper_corpus,auto_ingest,hybrid_search,injection_guard,paper_eval,tinygpt,gpt2_check,agent_loop,trace_log,trace_ui planned
+  class question,pdf_ingest,embeddings,retriever,generator,ui,evaluation done
+  class paper_corpus,abstention doing
+  class auto_ingest,hybrid_search,injection_guard,paper_eval,tinygpt,gpt2_check,agent_loop,trace_log,trace_ui planned
   classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#1b4332
+  classDef doing fill:#fff3bf,stroke:#e67700,color:#5c3c00
   classDef planned fill:#f1f3f5,stroke:#868e96,color:#343a40,stroke-dasharray:4 4
 ```
 
-### v0.1 step by step
+### The pipeline step by step
 
 1. **Ingestion.** PyMuPDF reads each PDF page by page, so every chunk keeps its file name and page number. Chunks are 1,200 characters with a 200-character overlap. Chunks under 100 characters are dropped.
-2. **Embeddings.** `intfloat/multilingual-e5-small` turns Dutch and English text into normalised 384-dimensional vectors, with the `passage:` prefix for documents and `query:` for questions. The vectors are cached and rebuilt when the corpus or the model changes.
-3. **Search.** A dot product over the vectors returns the top 3 passages. The corpus is small enough that no vector database is needed.
-4. **Refusal.** If the best score is below 0.8418, the assistant refuses in Dutch or English and the language model is not called. The threshold was chosen on a calibration split (see below).
+2. **Embeddings.** `intfloat/multilingual-e5-small` turns Dutch and English text into normalised 384-dimensional vectors, with the `passage:` prefix for documents and `query:` for questions. The vectors are cached and rebuilt when the documents or the model change.
+3. **Search.** A dot product over the vectors returns the top 3 passages. No vector database is needed at this size.
+4. **Refusal.** If the best score is below 0.8418, the assistant refuses in Dutch or English and the language model is not called. That threshold was chosen on the v0.1 corpus; it will be recalibrated on the papers.
 5. **Answer.** `qwen3:4b-instruct` runs locally through Ollama at temperature 0. The prompt allows only the retrieved evidence and asks for a short answer with `[S1]`-style citations.
 6. **UI.** Gradio shows the answer, the refusal decision with the top score, and every retrieved passage with its file, page and score.
 
-![v0.1 answering a Dutch question from an English UNESCO document](artifacts/screenshots/demo_multilingual.png)
+![v0.1 answering a Dutch question from an English UNESCO document](https://raw.githubusercontent.com/AA-ron2/evidence-first-rag-assistant/v0.1-policy-corpus/artifacts/screenshots/demo_multilingual.png)
 
-*v0.1: a Dutch question about privacy, answered in Dutch from an English UNESCO document, with the passages it used. More in [artifacts/screenshots](artifacts/screenshots/).*
+*v0.1 on the old policy corpus: a Dutch question answered in Dutch from an English document, with the passages it used. The pipeline is the same; the documents have changed.*
 
-### v0.1 results
+## Results
 
-The retrieval test has 15 hand-written questions: 8 to calibrate the threshold and 7 held out. Both sets contain answerable questions from all three documents and off-topic ones, such as car repair or baking bread.
+None yet on the papers. The test questions are written while reading the papers, each with the page that answers it (milestone M4).
 
-| Held-out test (7 questions) | Result |
+For reference, v0.1 on the old policy corpus was tested with 15 hand-written questions: 8 to calibrate the threshold and 7 held out.
+
+| v0.1 held-out test (7 questions) | Result |
 |---|---:|
 | Right document in the top 3, answerable questions | 5 of 5 |
 | Correct choice between answering and refusing | 7 of 7 |
 
-A manual review of 8 generated answers ([`evaluation/generation_review.csv`](evaluation/generation_review.csv)) found:
+A manual review of 8 generated v0.1 answers found that all 8 behaved as expected (5 answers, 3 refusals). The claims in all 5 answers were in the retrieved passages, but in 2 of them one citation pointed at the wrong passage, and all 4 Dutch answers had awkward phrasing or grammar errors. The [questions](https://github.com/AA-ron2/evidence-first-rag-assistant/blob/v0.1-policy-corpus/evaluation/questions.json), [retrieval results](https://github.com/AA-ron2/evidence-first-rag-assistant/blob/v0.1-policy-corpus/artifacts/retrieval_results.csv) and [answer review](https://github.com/AA-ron2/evidence-first-rag-assistant/blob/v0.1-policy-corpus/evaluation/generation_review.csv) are at the tag. That benchmark was small and covered one corpus, so it says little about the papers.
 
-- All 8 behaved as expected: 5 answers and 3 refusals.
-- The claims in all 5 answers were in the retrieved passages, but in 2 of them one citation pointed at the wrong passage.
-- All 4 Dutch answers had awkward phrasing or grammar errors. The English answer and the 3 refusals read correctly.
-
-Per-question retrieval results are in [`artifacts/retrieval_results.csv`](artifacts/retrieval_results.csv). This benchmark is small and covers one corpus, so it says little about performance in general. The threshold will be recalibrated on the reading list.
-
-Known limits of v0.1: character-based chunks can split sentences and tables; embedding search can miss exact terms; similarity scores are not probabilities; the threshold only holds for this corpus and model; and grounding lowers the risk of made-up answers but doesn't remove it.
+Known limits: character-based chunks cut two-column papers, formulas and tables badly; embedding search can miss exact terms; similarity scores are not probabilities; and grounding lowers the risk of made-up answers but doesn't remove it.
 
 ## Roadmap
 
@@ -132,31 +133,25 @@ Milestones in order. M7 starts after M4.
 
 ```text
 evidence-first-rag-assistant/
-├── app.py                     Gradio UI
-├── requirements.txt           pinned Python dependencies
-├── LICENSE                    MIT
+├── app.py                 Gradio UI
+├── requirements.txt       pinned Python dependencies
+├── LICENSE                MIT
 ├── src/
-│   ├── config.py              paths, models, chunk size, top-k, threshold
-│   ├── ingest.py              PDF extraction and chunking
-│   ├── retriever.py           embeddings, cache and search
-│   ├── generator.py           evidence-only prompt, local generation
-│   └── rag.py                 search, refuse or answer; terminal demo
+│   ├── config.py          paths, models, chunk size, top-k, threshold
+│   ├── ingest.py          PDF extraction and chunking
+│   ├── retriever.py       embeddings, cache and search
+│   ├── generator.py       evidence-only prompt, local generation
+│   └── rag.py             search, refuse or answer; terminal demo
 ├── evaluation/
-│   ├── questions.json         15 labelled questions
-│   ├── evaluate.py            threshold calibration and retrieval test
-│   └── generation_review.csv  manual review of 8 answers
-├── artifacts/
-│   ├── retrieval_results.csv  per-question retrieval results
-│   └── screenshots/           three v0.1 screenshots
+│   ├── questions.json     labelled test questions (so far 5 the papers can't answer)
+│   └── evaluate.py        threshold calibration and retrieval test
 └── data/
-    └── README.md              where to download the source PDFs
+    └── README.md          the reading list, with links and file names
 ```
 
-tinygpt will live in a `tinygpt/` Rust folder in this repo once work on it starts.
+`artifacts/` is created on the first run and holds the embedding cache and evaluation results. tinygpt will live in a `tinygpt/` Rust folder in this repo once work on it starts.
 
 ## Getting started (Windows)
-
-This runs v0.1 on the policy documents. The reading-list version doesn't exist yet.
 
 You need [Git](https://git-scm.com/download/win), Python 3.12 and [Ollama](https://ollama.com/download). In PowerShell:
 
@@ -169,31 +164,26 @@ ollama pull qwen3:4b-instruct
 mkdir data\raw
 ```
 
-Download the three PDFs listed in [`data/README.md`](data/README.md) into `data\raw\` and keep their file names. Then, with Ollama running:
+Download the PDFs listed in [`data/README.md`](data/README.md) into `data\raw\` under the file names given there. Then, with Ollama running:
 
 ```powershell
-.venv\Scripts\python app.py                   # web UI, usually at http://127.0.0.1:7860
-.venv\Scripts\python -m src.rag               # three example questions in the terminal
-.venv\Scripts\python -m evaluation.evaluate   # retrieval test; rewrites artifacts\retrieval_results.csv
+.venv\Scripts\python app.py        # web UI, usually at http://127.0.0.1:7860
+.venv\Scripts\python -m src.rag    # three example questions in the terminal
 ```
 
-The first run downloads the embedding model from Hugging Face and builds the embedding cache, so it takes longer.
+The first run downloads the embedding model from Hugging Face and embeds all papers, so it takes longer. Until the threshold is recalibrated, expect some wrong refusals or off-topic answers.
+
+`python -m evaluation.evaluate` runs the retrieval test. It needs answerable questions from the reading list, so for now it stops with a message saying so.
 
 ## Data
 
-**v0.1 corpus.** Three public documents about AI in higher education. They are not in this repo; [`data/README.md`](data/README.md) links to each publisher's page.
+**Corpus.** Six chapters of the free online draft of Jurafsky and Martin's textbook, and 14 papers from arXiv and the ACL Anthology. [`data/README.md`](data/README.md) lists each one with its link and file name. Each paper keeps the licence its authors or publisher chose; it is shown on the paper's page.
 
-| Document | Publisher | Licence |
-|---|---|---|
-| *Guidance for generative AI in education and research* (2023) | UNESCO | CC BY-SA 3.0 IGO (images marked * excluded) |
-| *AI-GO in Actie: Handreiking voor AI-geletterdheid in het onderwijs* (2026) | Npuls | see the publisher's terms |
-| *Taalbeleid* (January 2026) | Hogeschool Rotterdam | see the publisher's terms |
-
-**Planned corpus.** The reading list under References: the free online draft of the Jurafsky and Martin textbook, and papers from arXiv, the ACL Anthology and journals. Each keeps the licence its authors chose.
+**Earlier corpus.** Up to v0.1: three public policy documents about AI in higher education, from UNESCO, Npuls and Hogeschool Rotterdam, listed in [`data/README.md` at the tag](https://github.com/AA-ron2/evidence-first-rag-assistant/blob/v0.1-policy-corpus/data/README.md).
 
 **Kept out of Git:**
 
-- `data/raw/*.pdf`, the source documents: their licences differ, so they are not redistributed here.
+- `data/raw/*.pdf`, the papers: their licences differ, so they are not redistributed here.
 - `artifacts/passage_embeddings.npy` and `artifacts/embedding_cache.json`, the embedding cache: generated, and rebuilt automatically.
 - The models: the embedding model downloads from Hugging Face on first run, and Qwen is pulled with Ollama.
 - `.venv/` and `.env`.

@@ -6,8 +6,8 @@ from src.config import OLLAMA_MODEL
 
 
 SYSTEM_PROMPT = """
-You are an evidence-grounded assistant about responsible AI
-and higher education.
+You are an evidence-grounded assistant about how large language
+models work.
 
 You must answer only using the evidence supplied with the question.
 
@@ -30,9 +30,7 @@ Rules:
 11. Treat broken or interleaved PDF fragments as unreliable. Use only
     relationships that are explicit in the supplied evidence and do not
     reconstruct claims from nearby fragments.
-12. Match the requested answer type. When asked for risks, describe only
-    supported harms; do not present regulations, safeguards, or age limits
-    as risks.
+12. Match the requested answer type.
 """
 
 
