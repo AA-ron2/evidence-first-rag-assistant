@@ -1,40 +1,5 @@
 [
   {
-    "id": "cal_01",
-    "split": "calibration",
-    "question": "Welke rol speelt generatieve AI bij taal en communicatie in het hoger onderwijs?",
-    "answerable": true,
-    "expected_source": "hr_taalbeleid_2026.pdf"
-  },
-  {
-    "id": "cal_02",
-    "split": "calibration",
-    "question": "Wat moeten medewerkers kunnen om AI-tools verantwoord in het onderwijs in te bedden?",
-    "answerable": true,
-    "expected_source": "hr_taalbeleid_2026.pdf"
-  },
-  {
-    "id": "cal_03",
-    "split": "calibration",
-    "question": "Welke vaardigheden hebben studenten nodig om verantwoord met AI om te gaan?",
-    "answerable": true,
-    "expected_source": "npuls_ai_go_2026.pdf"
-  },
-  {
-    "id": "cal_04",
-    "split": "calibration",
-    "question": "Welke rol spelen ethische principes bij AI-geletterdheid?",
-    "answerable": true,
-    "expected_source": "npuls_ai_go_2026.pdf"
-  },
-  {
-    "id": "cal_05",
-    "split": "calibration",
-    "question": "What privacy risks are associated with generative AI in education?",
-    "answerable": true,
-    "expected_source": "unesco_genai_education_research.pdf"
-  },
-  {
     "id": "cal_06",
     "split": "calibration",
     "question": "Hoe vervang ik de koppeling van een Volkswagen Golf?",
@@ -54,42 +19,6 @@
     "question": "How do I bake sourdough bread?",
     "answerable": false,
     "expected_source": null
-  },
-
-  {
-    "id": "test_01",
-    "split": "test",
-    "question": "Welke risico's brengt generatieve AI met zich mee voor privacy?",
-    "answerable": true,
-    "expected_source": "unesco_genai_education_research.pdf"
-  },
-  {
-    "id": "test_02",
-    "split": "test",
-    "question": "What controversies and ethical risks does generative AI raise for education?",
-    "answerable": true,
-    "expected_source": "unesco_genai_education_research.pdf"
-  },
-  {
-    "id": "test_03",
-    "split": "test",
-    "question": "Welke voorwaarden zijn belangrijk voor verantwoord AI-gebruik binnen een onderwijsinstelling?",
-    "answerable": true,
-    "expected_source": "npuls_ai_go_2026.pdf"
-  },
-  {
-    "id": "test_04",
-    "split": "test",
-    "question": "Waarom is AI-geletterdheid belangrijk voor docenten en studenten?",
-    "answerable": true,
-    "expected_source": "npuls_ai_go_2026.pdf"
-  },
-  {
-    "id": "test_05",
-    "split": "test",
-    "question": "Wat zegt Hogeschool Rotterdam over het verantwoord inzetten van AI-tools door medewerkers?",
-    "answerable": true,
-    "expected_source": "hr_taalbeleid_2026.pdf"
   },
   {
     "id": "test_06",

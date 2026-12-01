@@ -32,7 +32,7 @@ def answer_question(question: str):
             f"**Abstained:** Yes  \n"
             f"**Top similarity:** "
             f"`{result['top_score']:.4f}`  \n"
-            f"**Calibrated threshold:** "
+            f"**Abstention threshold:** "
             f"`{ABSTENTION_THRESHOLD:.4f}`"
         )
     else:
@@ -41,7 +41,7 @@ def answer_question(question: str):
             f"**Abstained:** No  \n"
             f"**Top similarity:** "
             f"`{result['top_score']:.4f}`  \n"
-            f"**Calibrated threshold:** "
+            f"**Abstention threshold:** "
             f"`{ABSTENTION_THRESHOLD:.4f}`"
         )
 
@@ -77,11 +77,11 @@ with gr.Blocks(
         """
 # Evidence-First RAG Assistant
 
-### Responsible AI guidance for higher education
+### Questions about how large language models work
 
 A multilingual Retrieval-Augmented Generation proof-of-concept
-that answers questions using evidence from authoritative guidance
-documents.
+that answers questions using evidence from a reading list of
+papers on large language models.
 
 **Key properties**
 
@@ -90,15 +90,15 @@ documents.
 - Locally hosted LLM
 - Page-level source attribution
 - Evidence-grounded answers
-- Calibrated abstention for unsupported questions
+- Abstention for unsupported questions
 """
     )
 
     question = gr.Textbox(
         label="Ask a question",
         placeholder=(
-            "Bijvoorbeeld: Welke risico's brengt "
-            "generatieve AI met zich mee voor privacy?"
+            "For example: How does multi-head "
+            "attention work in the Transformer?"
         ),
         lines=2,
     )

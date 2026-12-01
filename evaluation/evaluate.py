@@ -163,6 +163,17 @@ def main() -> None:
     ) as file:
         questions = json.load(file)
 
+    for split in ("calibration", "test"):
+        if not any(
+            item["answerable"] and item["split"] == split
+            for item in questions
+        ):
+            raise SystemExit(
+                f"No answerable {split} questions in "
+                f"{QUESTIONS_PATH.name} yet. Add questions "
+                "from the reading list first."
+            )
+
     retriever = Retriever()
 
     rows = []
