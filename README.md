@@ -134,7 +134,11 @@ Milestones in order. M7 starts after M4.
 evidence-first-rag-assistant/
 ├── app.py                     Gradio UI
 ├── requirements.txt           pinned Python dependencies
+├── compose.yaml               app + Ollama, one profile per GPU type
 ├── LICENSE                    MIT
+├── container/
+│   ├── Dockerfile             app image
+│   └── setup.sh               detects the GPU, writes .env, starts compose
 ├── src/
 │   ├── config.py              paths, models, chunk size, top-k, threshold
 │   ├── ingest.py              PDF extraction and chunking
@@ -154,9 +158,38 @@ evidence-first-rag-assistant/
 
 tinygpt will live in a `tinygpt/` Rust folder in this repo once work on it starts.
 
-## Getting started (Windows)
+## Getting started (Docker)
 
 This runs v0.1 on the policy documents. The reading-list version doesn't exist yet.
+
+Put the three PDFs listed in [`data/README.md`](data/README.md) in `data/raw/`, then:
+
+```bash
+sh container/setup.sh   # first run on a machine
+docker compose up       # every run after that
+```
+
+Open http://localhost:7860. The first run builds the image and downloads the model (about 2.5 GB), so it takes a few minutes.
+
+`setup.sh` picks the fastest way to run Ollama on your machine and saves it as `COMPOSE_PROFILES` in `.env`:
+
+| Machine | Profile | Ollama runs |
+|---|---|---|
+| Mac, or Windows with an AMD/Intel GPU | `native` | on the host: install [Ollama](https://ollama.com/download) and start it before `setup.sh` |
+| NVIDIA GPU (Windows or Linux) | `gpu-nvidia` | in a container, CUDA |
+| Linux with AMD | `gpu-amd` | in a container, ROCm |
+| Linux with Intel, or AMD without ROCm | `gpu-vulkan` | in a container, Vulkan |
+| anything else | `cpu` | in a container, CPU only (slow) |
+
+To choose a profile yourself, edit `COMPOSE_PROFILES` in `.env`. To detect again, for example after installing Ollama, run `sh container/setup.sh --redetect`.
+
+What you need once per machine:
+
+- **Mac:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [Ollama](https://ollama.com/download) (macOS 14 or newer).
+- **Windows:** WSL2 (`wsl --install -d Ubuntu`) and Docker Desktop with WSL integration turned on for Ubuntu. Clone the repo inside WSL (for example `~/`), not under `C:\`, and run the commands there. With an NVIDIA card, install the Windows NVIDIA driver; with an AMD or Intel GPU, install Ollama for Windows.
+- **Linux:** Docker Engine (Docker Desktop for Linux has no GPU access). For NVIDIA, also the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
+
+## Getting started without Docker (Windows)
 
 You need [Git](https://git-scm.com/download/win), Python 3.12 and [Ollama](https://ollama.com/download). In PowerShell:
 
