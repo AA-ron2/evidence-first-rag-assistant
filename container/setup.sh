@@ -117,7 +117,7 @@ if [ -n "$profile" ] && [ "${1:-}" != --redetect ]; then
   info "Using profile '$profile' from .env (detect again: sh container/setup.sh --redetect)"
 else
   info "Downloading the Ollama image (first run only)..."
-  docker pull -q "$OLLAMA_IMAGE" >/dev/null ||
+  docker pull "$OLLAMA_IMAGE" ||
     die "Could not download $OLLAMA_IMAGE." "Check your internet connection and run this again."
 
   info "Detecting hardware..."
