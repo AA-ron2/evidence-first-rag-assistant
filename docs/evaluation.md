@@ -17,4 +17,4 @@ Known limits: character-based chunks cut two-column papers, formulas and tables 
 
 ## Running the evaluation
 
-`python -m evaluation.evaluate` runs the retrieval test. It needs answerable questions from the reading list, so for now it stops with a message saying so.
+`uv run rag-eval` runs the retrieval test. It needs answerable questions from the reading list, so for now it stops with a message saying so.

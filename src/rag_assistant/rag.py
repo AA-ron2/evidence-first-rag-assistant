@@ -1,11 +1,11 @@
 import re
 
-from src.config import (
+from rag_assistant.config import (
     ABSTENTION_THRESHOLD,
     TOP_K,
 )
-from src.generator import generate_answer
-from src.retriever import Retriever
+from rag_assistant.generator import generate_answer
+from rag_assistant.retriever import Retriever
 
 
 DUTCH_MARKERS = {
@@ -133,89 +133,3 @@ class EvidenceFirstRAG:
             "top_score": top_score,
             "abstained": abstained,
         }
-
-
-def print_response(
-    result: dict,
-) -> None:
-    """
-    Pretty-print a complete RAG result in the terminal.
-    """
-
-    print("\n" + "=" * 80)
-    print("ANSWER")
-    print("=" * 80)
-
-    print(result["answer"])
-
-    print(
-        f"\nTop retrieval score: "
-        f"{result['top_score']:.4f}"
-    )
-
-    print(
-        f"Abstained: "
-        f"{result['abstained']}"
-    )
-
-    print("\n" + "=" * 80)
-    print("RETRIEVED EVIDENCE")
-    print("=" * 80)
-
-    for index, source in enumerate(
-        result["sources"],
-        start=1,
-    ):
-        print(
-            f"\n[S{index}] "
-            f"{source['source']} "
-            f"— page {source['page']} "
-            f"— score {source['score']:.4f}"
-        )
-
-
-def main() -> None:
-    """
-    Simple smoke test covering:
-    - English grounding
-    - Dutch question on English papers
-    - unsupported-query abstention
-    """
-
-    rag = EvidenceFirstRAG()
-
-    questions = [
-        (
-            "How does multi-head attention work "
-            "in the Transformer?"
-        ),
-        (
-            "Waarom helpt retrieval-augmented generation "
-            "tegen hallucinaties van een taalmodel?"
-        ),
-        (
-            "Hoe vervang ik de koppeling van "
-            "een Volkswagen Golf?"
-        ),
-    ]
-
-    for question in questions:
-
-        print("\n\n")
-        print("#" * 80)
-        print(
-            f"QUESTION: {question}"
-        )
-        print("#" * 80)
-
-        result = rag.ask(
-            question
-        )
-
-        print_response(
-            result
-        )
-
-
-if __name__ == "__main__":
-    main()

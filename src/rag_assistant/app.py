@@ -1,7 +1,7 @@
 import gradio as gr
 
-from src.config import ABSTENTION_THRESHOLD
-from src.rag import EvidenceFirstRAG
+from rag_assistant.config import ABSTENTION_THRESHOLD
+from rag_assistant.rag import EvidenceFirstRAG
 
 
 print("Initializing Evidence-First RAG Assistant...")
@@ -139,5 +139,9 @@ papers on large language models.
     )
 
 
-if __name__ == "__main__":
+def main() -> None:
     demo.launch()
+
+
+if __name__ == "__main__":
+    main()
