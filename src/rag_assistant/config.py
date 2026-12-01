@@ -1,7 +1,9 @@
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# Project root with data/, artifacts/ and evaluation/. Defaults to the repo
+# (src/rag_assistant/ -> two levels up); set RAG_ROOT when the package is installed elsewhere, as in Docker.
+ROOT = Path(os.getenv("RAG_ROOT", Path(__file__).resolve().parents[2]))
 
 DATA_DIR = ROOT / "data" / "raw"
 ARTIFACTS_DIR = ROOT / "artifacts"

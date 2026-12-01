@@ -2,7 +2,7 @@ import re
 
 import ollama
 
-from src.config import OLLAMA_MODEL
+from rag_assistant.config import OLLAMA_MODEL
 
 
 SYSTEM_PROMPT = """

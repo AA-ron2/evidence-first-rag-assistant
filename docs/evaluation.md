@@ -17,4 +17,7 @@ Known limits: character-based chunks cut two-column papers, formulas and tables 
 
 ## Running the evaluation
 
-`python -m evaluation.evaluate` runs the retrieval test. It needs answerable questions from the reading list, so for now it stops with a message saying so.
+The evaluation measures the real models on the papers. The tests in `tests/` are separate and pass or fail: `tests/unit` checks the code's logic with fakes, `tests/integration` checks the real embedding model on a generated PDF and, if Ollama is running, one real answer.
+
+
+`uv run rag-eval` runs the retrieval test. It needs answerable questions from the reading list, so for now it stops with a message saying so.

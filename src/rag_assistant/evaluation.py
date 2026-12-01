@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.config import ROOT
-from src.retriever import Retriever
+from rag_assistant.config import ROOT
+from rag_assistant.retriever import Retriever
 
 
 QUESTIONS_PATH = ROOT / "evaluation" / "questions.json"

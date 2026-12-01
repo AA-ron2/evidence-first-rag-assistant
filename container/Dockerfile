@@ -12,24 +12,30 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python \
     UV_PYTHON_PREFERENCE=only-managed \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    VIRTUAL_ENV=/opt/venv \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH \
     HF_HOME=/opt/huggingface
 
 WORKDIR /build
 
 RUN --mount=type=bind,source=.python-version,target=.python-version \
-    uv python install && uv venv /opt/venv
+    uv python install
 
+# Dependencies first, so code changes don't reinstall them.
+# CPU-only torch comes from the lock (see [tool.uv.sources] in pyproject.toml).
 RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=requirements.txt,target=requirements.txt \
-    uv pip install torch -c requirements.txt --index-url https://download.pytorch.org/whl/cpu
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=requirements.txt,target=requirements.txt \
-    uv pip install -r requirements.txt
+    --mount=type=bind,source=.python-version,target=.python-version \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    uv sync --frozen --no-dev --no-install-project
 
 RUN python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"
+
+# Then the package itself, installed into the venv (not editable, so /build isn't needed later).
+COPY .python-version pyproject.toml uv.lock README.md ./
+COPY src/ src/
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable
 
 FROM debian:trixie-slim
 
@@ -38,6 +44,7 @@ ENV PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH \
     HF_HOME=/app/.cache/huggingface \
     HF_HUB_OFFLINE=1 \
+    RAG_ROOT=/app \
     GRADIO_SERVER_NAME=0.0.0.0 \
     GRADIO_SERVER_PORT=7860 \
     GRADIO_ANALYTICS_ENABLED=False
@@ -49,10 +56,8 @@ WORKDIR /app
 COPY --from=builder /opt/python /opt/python
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder --chown=app:app /opt/huggingface /app/.cache/huggingface
-COPY --chown=app:app app.py ./
-COPY --chown=app:app src/ src/
 
 USER app
 
 EXPOSE 7860
-CMD ["python", "app.py"]
+CMD ["rag-app"]

@@ -29,25 +29,34 @@ What you need once per machine:
 - **Windows:** WSL2 (`wsl --install -d Ubuntu`) and Docker Desktop with WSL integration turned on for Ubuntu. Clone the repo inside WSL (for example `~/`), not under `C:\`, and run the commands there. With an NVIDIA card, install the Windows NVIDIA driver; with an AMD or Intel GPU, install Ollama for Windows.
 - **Linux:** Docker Engine (Docker Desktop for Linux has no GPU access). For NVIDIA, also the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
-## Without Docker (Windows)
+## Without Docker
 
-You need [Git](https://git-scm.com/download/win), Python 3.12 and [Ollama](https://ollama.com/download). In PowerShell:
+You need [Git](https://git-scm.com/downloads), [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Ollama](https://ollama.com/download). uv installs the right Python version itself (from `.python-version`). On Windows, run these in PowerShell:
 
-```powershell
+```bash
 git clone https://github.com/AA-ron2/evidence-first-rag-assistant.git
 cd evidence-first-rag-assistant
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+uv sync                       # creates .venv with the exact versions from uv.lock
 ollama pull qwen3:4b-instruct
-mkdir data\raw
+mkdir -p data/raw             # PowerShell: mkdir data\raw
 ```
 
-Download the PDFs listed in [`data/README.md`](../data/README.md) into `data\raw\` under the file names given there. Then, with Ollama running:
+Download the PDFs listed in [`data/README.md`](../data/README.md) into `data/raw/` under the file names given there. Then, with Ollama running:
 
-```powershell
-.venv\Scripts\python app.py        # web UI, usually at http://127.0.0.1:7860
-.venv\Scripts\python -m src.rag    # three example questions in the terminal
+```bash
+uv run rag-app                # web UI, usually at http://127.0.0.1:7860
+uv run pytest tests/unit      # unit tests, seconds; no Ollama, PDFs or model needed
+uv run pytest                 # also integration tests: real embedding model, and Ollama if it runs
 ```
+
+Mutation testing checks whether the unit tests actually catch bugs: mutmut makes small changes to the code (`>=` to `>`, a string to `None`) and reports each change the tests don't notice.
+
+```bash
+uv run mutmut run             # about 30 seconds; results go to mutants/ (ignored by Git)
+uv run mutmut browse          # survivors per function, with the change that survived
+```
+
+To add or upgrade a dependency, use `uv add <package>` or `uv lock --upgrade-package <package>` and commit both `pyproject.toml` and `uv.lock`.
 
 The first run downloads the embedding model from Hugging Face and embeds all papers, so it takes longer. Until the threshold is recalibrated, expect some wrong refusals or off-topic answers.
 

@@ -1,0 +1,50 @@
+[project]
+name = "evidence-first-rag-assistant"
+version = "0.1.0"
+description = "Local RAG assistant that answers only from retrieved evidence, with citations, or refuses."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "gradio>=6.26.0",
+    "numpy>=2.3.5",
+    "ollama>=0.6.2",
+    "pandas>=2.3.3,<3",
+    "pymupdf>=1.28.2,<2",
+    "sentence-transformers>=6.0.0",
+    "torch>=2.15.0",
+]
+
+[project.scripts]
+rag-app = "rag_assistant.app:main"
+rag-eval = "rag_assistant.evaluation:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "rag_assistant"
+
+[dependency-groups]
+dev = [
+    "mutmut>=3.9.0",
+    "pytest>=8",
+]
+
+# CPU-only torch on Linux keeps the Docker image ~2 GB smaller; Ollama does the GPU work.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mutmut]
+source_paths = ["src/"]
+# Only the fast unit tests: the integration tests load a model, too slow per mutant.
+pytest_add_cli_args_test_selection = ["tests/unit"]
