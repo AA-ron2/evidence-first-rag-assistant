@@ -45,6 +45,15 @@ Download the PDFs listed in [`data/README.md`](../data/README.md) into `data/raw
 
 ```bash
 uv run rag-app                # web UI, usually at http://127.0.0.1:7860
+uv run pytest tests/unit      # unit tests, seconds; no Ollama, PDFs or model needed
+uv run pytest                 # also integration tests: real embedding model, and Ollama if it runs
+```
+
+Mutation testing checks whether the unit tests actually catch bugs: mutmut makes small changes to the code (`>=` to `>`, a string to `None`) and reports each change the tests don't notice.
+
+```bash
+uv run mutmut run             # about 30 seconds; results go to mutants/ (ignored by Git)
+uv run mutmut browse          # survivors per function, with the change that survived
 ```
 
 To add or upgrade a dependency, use `uv add <package>` or `uv lock --upgrade-package <package>` and commit both `pyproject.toml` and `uv.lock`.

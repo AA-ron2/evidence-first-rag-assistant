@@ -1,4 +1,5 @@
 import gradio as gr
+import ollama
 
 from rag_assistant.config import ABSTENTION_THRESHOLD
 from rag_assistant.rag import EvidenceFirstRAG
@@ -22,7 +23,22 @@ def answer_question(question: str):
             "",
         )
 
-    result = rag.ask(question)
+    try:
+        result = rag.ask(question)
+    except ConnectionError:
+        return (
+            "The local language model is not reachable. "
+            "Check that Ollama is running, then ask again.",
+            "",
+            "",
+        )
+    except ollama.ResponseError as error:
+        # For example: the model has not been pulled yet.
+        return (
+            f"The local language model returned an error: {error}",
+            "",
+            "",
+        )
 
     answer = result["answer"]
 

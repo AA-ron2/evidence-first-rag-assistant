@@ -25,3 +25,6 @@ artifacts/embedding_cache.json
 
 # Environment variables
 .env
+
+# Mutation testing (mutmut)
+mutants/

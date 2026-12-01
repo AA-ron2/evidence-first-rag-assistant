@@ -26,6 +26,12 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-name = "rag_assistant"
 
+[dependency-groups]
+dev = [
+    "mutmut>=3.9.0",
+    "pytest>=8",
+]
+
 # CPU-only torch on Linux keeps the Docker image ~2 GB smaller; Ollama does the GPU work.
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
@@ -35,3 +41,10 @@ name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mutmut]
+source_paths = ["src/"]
+# Only the fast unit tests: the integration tests load a model, too slow per mutant.
+pytest_add_cli_args_test_selection = ["tests/unit"]

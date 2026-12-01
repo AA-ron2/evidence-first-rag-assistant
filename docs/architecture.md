@@ -19,7 +19,7 @@ The diagram in the [README](../README.md#how-it-works) shows how the parts conne
 
 ```text
 evidence-first-rag-assistant/
-├── pyproject.toml         dependencies and commands (rag-app, rag-eval)
+├── pyproject.toml         dependencies, commands (rag-app, rag-eval), tool settings
 ├── uv.lock                exact versions of every package
 ├── compose.yaml           app + Ollama, one profile per GPU type
 ├── LICENSE                MIT
@@ -37,6 +37,9 @@ evidence-first-rag-assistant/
 │   └── evaluation.py      threshold calibration and retrieval test (rag-eval)
 ├── evaluation/
 │   └── questions.json     labelled test questions (so far 5 the papers can't answer)
+├── tests/
+│   ├── unit/              fast, with fakes; no models, PDFs or Ollama
+│   └── integration/       real embedding model on a generated PDF; real Ollama call (skipped if it isn't running)
 └── data/
     └── README.md          the reading list, with links and file names
 ```
