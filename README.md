@@ -3,7 +3,7 @@
 A local question-answering assistant that answers from a reading list of papers on how large language models work, cites the page, and refuses when the papers don't cover the question.
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
-[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 
 ## Status
 
@@ -116,7 +116,7 @@ Milestones in order. M7 starts after M4.
 
 ## Documentation
 
-- [Setup](docs/setup.md): Docker, GPU profiles, running without Docker on Windows, and what is kept out of Git
+- [Setup](docs/setup.md): Docker, GPU profiles, running without Docker (uv), and what is kept out of Git
 - [Architecture](docs/architecture.md): the pipeline step by step and the repository layout
 - [Evaluation](docs/evaluation.md): results, the v0.1 benchmark, known limits and how to run the evaluation
 - [References](docs/references.md): the papers cited in this project

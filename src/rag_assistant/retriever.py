@@ -4,12 +4,12 @@ import json
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from src.config import (
+from rag_assistant.config import (
     ARTIFACTS_DIR,
     EMBEDDING_MODEL,
     TOP_K,
 )
-from src.ingest import load_corpus
+from rag_assistant.ingest import load_corpus
 
 
 EMBEDDINGS_PATH = (

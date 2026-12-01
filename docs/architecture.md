@@ -19,25 +19,28 @@ The diagram in the [README](../README.md#how-it-works) shows how the parts conne
 
 ```text
 evidence-first-rag-assistant/
-├── app.py                 Gradio UI
-├── requirements.txt       pinned Python dependencies
+├── pyproject.toml         dependencies and commands (rag-app, rag-eval)
+├── uv.lock                exact versions of every package
 ├── compose.yaml           app + Ollama, one profile per GPU type
 ├── LICENSE                MIT
 ├── container/
 │   ├── Dockerfile         app image
 │   └── setup.sh           detects the GPU, writes .env, starts compose
 ├── docs/                  setup, architecture, evaluation and references
-├── src/
+├── src/rag_assistant/     the Python package (all code)
 │   ├── config.py          paths, models, chunk size, top-k, threshold
 │   ├── ingest.py          PDF extraction and chunking
 │   ├── retriever.py       embeddings, cache and search
 │   ├── generator.py       evidence-only prompt, local generation
-│   └── rag.py             search, refuse or answer; terminal demo
+│   ├── rag.py             search, refuse or answer
+│   ├── app.py             Gradio UI (rag-app)
+│   └── evaluation.py      threshold calibration and retrieval test (rag-eval)
 ├── evaluation/
-│   ├── questions.json     labelled test questions (so far 5 the papers can't answer)
-│   └── evaluate.py        threshold calibration and retrieval test
+│   └── questions.json     labelled test questions (so far 5 the papers can't answer)
 └── data/
     └── README.md          the reading list, with links and file names
 ```
+
+The code lives in `src/` (the standard *src layout*); data, questions and generated files stay outside the package. Paths are relative to the repository root, or to `RAG_ROOT` if set (the Docker image sets it to `/app`).
 
 `artifacts/` is created on the first run and holds the embedding cache and evaluation results. tinygpt will live in a `tinygpt/` Rust folder in this repo once work on it starts.

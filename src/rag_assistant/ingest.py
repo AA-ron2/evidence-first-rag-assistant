@@ -2,7 +2,7 @@ from pathlib import Path
 import pymupdf
 import re
 
-from src.config import (
+from rag_assistant.config import (
     CHUNK_OVERLAP,
     CHUNK_SIZE,
     DATA_DIR,

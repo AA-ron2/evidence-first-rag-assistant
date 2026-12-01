@@ -10,6 +10,7 @@ __pycache__
 .DS_Store
 .env
 *.md
+!README.md
 !data/README.md
 LICENSE
 compose.yaml
